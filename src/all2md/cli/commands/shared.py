@@ -234,15 +234,8 @@ def _handle_local_path_input(
     input_path = Path(raw_argument)
     matched_paths: list[Path] = []
 
-    # Handle glob patterns
-    if any(char in raw_argument for char in _GLOB_CHARS):
-        anchor, _, _ = split_glob_pattern(raw_argument)
-        hidden_root = Path.cwd() / anchor
-        for match in Path.cwd().glob(raw_argument):
-            if include_hidden or not has_hidden_component(match, hidden_root):
-                matched_paths.append(match)
     # Handle single file
-    elif input_path.is_file():
+    if input_path.is_file():
         if not filter_named_files:
             return [input_path]
         matched_paths.append(input_path)
@@ -252,6 +245,13 @@ def _handle_local_path_input(
         for child in iterator:
             if child.is_file() and (include_hidden or not has_hidden_component(child, input_path)):
                 matched_paths.append(child)
+    # Handle glob patterns
+    elif any(char in raw_argument for char in _GLOB_CHARS):
+        anchor, _, _ = split_glob_pattern(raw_argument)
+        hidden_root = Path.cwd() / anchor
+        for match in Path.cwd().glob(raw_argument):
+            if include_hidden or not has_hidden_component(match, hidden_root):
+                matched_paths.append(match)
     else:
         logging.warning(f"Path does not exist: {input_path}")
         return []
